@@ -4,7 +4,7 @@ Install a current Antigravity CLI and Node.js 20+, then authenticate through the
 
 ```bash
 agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-agy plugin list
+agy plugin list --json
 ```
 
 Inside the CLI, inspect `/plugin list` and `/hooks`. Native OmA commands are skills:
@@ -15,7 +15,7 @@ For a development checkout:
 ```bash
 git clone https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity.git
 cd oh-my-antigravity
-agy plugin validate .
+agy plugin validate . --strict --json
 agy plugin install .
 ```
 
@@ -38,8 +38,8 @@ If hooks are missing, do not assume safety controls are active. Check client ver
 Node availability, plugin validation, and runtime `/hooks`. A real authenticated
 smoke test establishes runtime behavior; static validation alone does not.
 
-Models: use `agy models`, then `agy --model <id>`. The balanced profile recommends
-Gemini 4 Argon and Gemini 3.8 Flash. Account availability varies; select the Flash-only
-profile explicitly when needed. Hooks do not force model changes.
+Use `agy models` to see the available IDs, then select one with `agy --model <id>`.
+Balanced uses Gemini 4 Hydrogen. The Neon and Carbon profiles recommend those
+models for planning and review. Run `/oma-model` for role and effort settings.
 
 [Official plugin documentation](https://antigravity.google/docs/plugins?tab=cli)

@@ -104,6 +104,7 @@ export function captureReceipt(root, conversation, recipient, envelope) {
     ticket.used = true;
     ticket.actor = conversation;
     ticket.receiptHash = receiptHash;
+    delete state.lastStop;
     saveState(root, state);
   });
 }

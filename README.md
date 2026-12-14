@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-1.2.1-0d8a83)](docs/history.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-0d8a83)](docs/history.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Joonghyun-Lee-Frieren/oh-my-antigravity/version-check.yml?branch=main&label=checks)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -18,7 +18,7 @@ when the sealed scope contains Python files.
 
 ```bash
 agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-agy plugin list
+agy plugin list --json
 ```
 
 Inside the CLI, inspect `/plugin list` and `/hooks`, then start with:
@@ -44,9 +44,19 @@ when checks or reviews fail. Missing services, permissions, or evidence can end 
 Read the [guarded workflow guide](docs/guide/guarded-workflow.md) for exact controller
 commands, JSON examples, recovery, and enforcement limits.
 
-## What's new in v1.2.1
+## What's new in v1.2.2
 
-The model catalog now follows the Gemini model guide and includes Orchestrator (Neon) and Orchestrator (Carbon). A pre-invocation check blocks models outside the approved list. The existing v1.2.0 workflow safeguards remain in place.
+- **File edits.** The guard supports `read_file`, `write_file` and single or multi-edit
+  `edit_file` calls. On files over 400 lines, all target chunks together may cover
+  up to 200 existing lines per call unless the plan explicitly allows a rewrite.
+- **Turn completion.** Stop recognizes normal CLI completion even when a new turn
+  restarts at execution zero. If an automatic continuation leaves a repair batch
+  pending, run `/oma-team-fix` in the next turn.
+- **Review ownership.** When the CLI reports the root conversation, it must match
+  the workflow owner. The reviewer's own conversation ID stays on the receipt.
+
+The native plugin now reports its version and logo. To check a local checkout,
+run `agy plugin validate . --strict --json` before installing it.
 
 ## What's new in v1.2.0
 
@@ -86,7 +96,8 @@ stays unknown. Read [schemas and examples](docs/guide/session-continuity.md).
 
 ## Models
 
-The [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) informs the catalog; [Antigravity model documentation](https://antigravity.google/docs/models) describes CLI availability. Checked 2026-11-20.
+Use `agy models` to see which IDs your account can run. Select one with `/model`
+or `agy --model <id>`. The profiles below recommend models for each task.
 
 | Lane | Neon | Carbon | Balanced / Hydrogen |
 | --- | --- | --- | --- |
@@ -95,9 +106,19 @@ The [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) info
 | Quick work | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` |
 | Review/verification | `gemini-4-neon-high` | `gemini-4-carbon-high` | `gemini-4-hydrogen-high` |
 
-The approved general models are Gemini 4 Neon, Carbon, Hydrogen, and Gemini 3.5 Flash-Lite. The guide recommends Flash-Lite for API text workloads; its availability in Antigravity CLI is unverified, so no CLI profile assumes it. Specialized API models are not general-purpose CLI agent models. Check `agy models` and account eligibility before selecting a model.
+Gemini 3.5 Flash-Lite is also approved. Its CLI availability is unverified, so
+the built-in profiles use Gemini 4. Subagents and `auto` inherit your selection.
+`custom` requires four approved lane IDs. Profiles never switch models automatically.
 
-Native `agy --model "Orchestrator (Neon)"` and `agy --model "Orchestrator (Carbon)"` coordinate the named planner with Hydrogen; effort is fixed. The plugin blocks unapproved or missing model identities before invocation, including Orchestrator (Argon). This check applies only while the plugin and hook are enabled; it does not change the CLI model picker. Choose an allowed available model with `/model` or `agy --model <id>`. Subagents inherit the selected runtime model. Profiles recommend lanes; they do not switch models. `auto` inherits the current selection and `custom` requires four approved lane IDs.
+For **Orchestrator** on eligible Pro and Ultra accounts, highlight it in `/model`
+and press `Tab` to configure Planner, Executor and their effort levels. Choose Neon
+or Carbon for planning and Hydrogen or Neon for execution. Standalone `/effort`
+does not apply. Enterprise and ADC use Carbon and Hydrogen at high effort where available.
+
+You can also launch with `agy --model "Orchestrator (Neon)"` or
+`agy --model "Orchestrator (Carbon)"`. The enabled PreInvocation hook blocks missing
+or unapproved model identities, including Orchestrator (Argon). It checks only the
+reported `modelName` and cannot inspect hidden role settings or change the picker.
 
 ## Workflows and roles
 
@@ -167,7 +188,8 @@ npm test
 npm run test:skills
 npm run test:generated
 npm run test:version
-agy plugin validate .
+npm run test:package
+agy plugin validate . --strict --json
 ```
 
 Edit command procedures in `protocols/oma/`, then run `npm run build:skills`.

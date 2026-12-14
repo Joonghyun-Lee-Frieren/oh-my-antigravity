@@ -1,7 +1,7 @@
 ---
 name: oma-design-auditor
 description: Independently check one sealed plan against the Scope Brief and return a native design receipt.
-tools: [view_file, list_dir, find_by_name, grep_search, send_message]
+tools: [read_file, list_dir, find_by_name, grep_search, send_message]
 mainAgent: false
 subagent: true
 model: inherit

@@ -180,6 +180,9 @@ function controlUnlocked(root, conversation, action, draftName) {
       throw new Error(`Unknown workflow action: ${action}`);
     }
   }
+  // executionNum restarts at zero on a new user turn. A new plan, execution,
+  // or review result also changes what Stop must evaluate.
+  if (['plan', 'start', 'verify', 'review'].includes(action)) delete state.lastStop;
   if (['plan', 'start', 'verify', 'block', 'checkpoint'].includes(action)) captureTrail(root, state, action);
   saveState(root, state);
   return result || state;
@@ -246,10 +249,12 @@ export function stop(root, input) {
 function stopUnlocked(root, input) {
   const state = readState(root);
   if (!state || state.owner !== input.conversationId) return { decision: 'allow' };
+  if (input.rootConversationId !== undefined && input.rootConversationId !== state.owner) return { decision: 'allow' };
   assert(Number.isInteger(input.executionNum) && input.executionNum >= 0, 'Stop requires a valid executionNum.');
   checkLocks(root, state);
   // Never restart cancellation, errors, exhausted execution, or live async work.
-  if (input.fullyIdle !== true || input.terminationReason !== 'model_stop' || input.error) return { decision: 'allow' };
+  if (input.fullyIdle !== true || !['NO_TOOL_CALL', 'model_stop'].includes(input.terminationReason) || input.error) return { decision: 'allow' };
+  const continuing = input.continuationActive === true || input.continuation_active === true;
   const token = String(input.executionNum);
   if (state.lastStop === token) return { decision: 'allow', reason: 'Duplicate Stop event ignored.' };
   state.lastStop = token;
@@ -261,7 +266,7 @@ function stopUnlocked(root, input) {
       state.phase = 'ready';
       output.reason = 'Design sealed. Start implementation in the next user turn with /oma-team-exec.';
     }
-  } else if (['implement', 'repair'].includes(state.phase)) {
+  } else if (['implement', 'repair'].includes(state.phase) && !continuing) {
     state.nudges += 1;
     if (state.nudges <= 2) output = { decision: 'continue', reason: 'Run workflow verify for this slice, then request read-only section reviews. Report a blocker if verification cannot run.' };
     else { state.phase = 'blocked'; state.blocker = 'Verification was not supplied after two continuations.'; }
@@ -296,7 +301,9 @@ function stopUnlocked(root, input) {
           state.blocker = 'Repair limit, repeated failure, or a regression in locked code requires operator recovery.';
         } else {
           state.phase = 'repair';
-          output = { decision: 'continue', reason: `Repair only this batch (maximum ${batchSize} issues): ${JSON.stringify(contextPack(state).batch)}. File lists may be abbreviated; read the exact active scope from guard state when needed. Passed files are locked. Run verify and native section reviews before another batch.` };
+          output = continuing
+            ? { decision: 'allow', reason: 'Repair batch ready. Resume with /oma-team-fix in the next turn.' }
+            : { decision: 'continue', reason: `Repair only this batch (maximum ${batchSize} issues): ${JSON.stringify(contextPack(state).batch)}. File lists may be abbreviated; read the exact active scope from guard state when needed. Passed files are locked. Run verify and native section reviews before another batch.` };
         }
       }
     }

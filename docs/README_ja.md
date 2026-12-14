@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-1.2.1-0d8a83)](history.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-0d8a83)](history.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Joonghyun-Lee-Frieren/oh-my-antigravity/version-check.yml?branch=main&label=checks)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -17,7 +17,7 @@
 
 ```bash
 agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-agy plugin list
+agy plugin list --json
 ```
 
 CLI 内で `/plugin list` と `/hooks` を確認し、次のコマンドで開始します。
@@ -40,9 +40,11 @@ CLI 内で `/plugin list` と `/hooks` を確認し、次のコマンドで開�
 コントローラーの正確なコマンド、JSON の例、復旧方法、強制できる範囲については、
 [保護付きワークフローガイド](guide/guarded-workflow.md)を参照してください。
 
-## v1.2.1 の新機能
+## v1.2.2 の新機能
 
-モデルカタログを Gemini モデルガイドに合わせ、Orchestrator (Neon) と Orchestrator (Carbon) を追加しました。呼び出し前の検査で許可外モデルをブロックします。v1.2.0 のワークフロー保護は維持されます。
+`read_file`、`write_file`、`edit_file` による単一・複数箇所の編集に対応しました。400 行を超えるファイルでは、計画で全面的な書き換えを承認した場合を除き、1 回の編集で対象にできる原文は合計 200 行までです。
+
+新しいターンの実行番号が 0 に戻っても正常終了を処理します。自動継続後に修正が残ったら、次のターンで `/oma-team-fix` を実行してください。CLI がルート会話 ID を返す場合は所有者との一致を確認し、レビュアー自身の会話 ID を記録します。
 
 ## v1.2.0 の新機能
 
@@ -77,7 +79,7 @@ Part 1–7 の提供資料に基づき、全ソース範囲の読み取り記録
 
 ## モデル
 
-[Gemini モデルガイド](https://aistudio.google.com/docs/choosing-a-model)に基づくカタログです。CLI の提供状況は [Antigravity モデル文書](https://antigravity.google/docs/models)を参照してください。確認日: 2026-11-20。
+`agy models` で利用可能なモデルを確認し、`/model` または `agy --model <id>` で選択します。
 
 | 役割 | Neon | Carbon | Balanced / Hydrogen |
 | --- | --- | --- | --- |
@@ -86,9 +88,11 @@ Part 1–7 の提供資料に基づき、全ソース範囲の読み取り記録
 | 短時間の作業 | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` |
 | レビュー・検証 | `gemini-4-neon-high` | `gemini-4-carbon-high` | `gemini-4-hydrogen-high` |
 
-許可される汎用モデルは Gemini 4 Neon、Carbon、Hydrogen、Gemini 3.5 Flash-Lite です。Flash-Lite は API のテキスト処理向けで、Antigravity CLI での提供は未確認のため CLI プロファイルには含めません。特殊用途の API モデルは汎用 CLI エージェント用ではありません。選択前に `agy models` とアカウントの利用条件を確認してください。
+Gemini 3.5 Flash-Lite も許可されています。CLI での提供は未確認のため、組み込みのプロファイルには Gemini 4 を使用しています。
 
-標準の `agy --model "Orchestrator (Neon)"` と `agy --model "Orchestrator (Carbon)"` は各プランナーと Hydrogen を組み合わせ、推論レベルは固定です。プラグインは呼び出し前に許可外または未報告のモデルをブロックし、Orchestrator (Argon) も対象です。この検査はプラグインとフックが有効な間のみ適用され、CLI の選択リスト自体は変更しません。`/model` または `agy --model <id>` で利用可能な許可モデルを選んでください。サブエージェントは選択中のモデルを継承します。プロファイルは推奨で自動切り替えは行いません。`auto` は現在の選択を継承し、`custom` は許可された四つの ID が必要です。
+対象の Pro・Ultra アカウントでは `/model` の Orchestrator で `Tab` を押し、Planner と Executor のモデルと推論レベルを個別に設定できます。計画には Neon または Carbon、実行には Hydrogen または Neon を選びます。Enterprise と ADC で利用できる場合は Carbon と Hydrogen をいずれも High で使用します。
+
+フックは報告された `modelName` のみを検査し、未報告または許可外の ID をブロックします。非公開の役割設定は検査できません。サブエージェントと `auto` は現在の選択を継承し、`custom` には許可された ID が四つ必要です。
 
 ## ワークフローと役割
 
@@ -155,7 +159,8 @@ npm test
 npm run test:skills
 npm run test:generated
 npm run test:version
-agy plugin validate .
+npm run test:package
+agy plugin validate . --strict --json
 ```
 
 `protocols/oma/` のコマンド手順を編集し、`npm run build:skills` を実行してください。

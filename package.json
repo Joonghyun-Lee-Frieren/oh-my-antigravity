@@ -1,6 +1,6 @@
 {
   "name": "oh-my-antigravity",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Guarded, evidence-first engineering workflows for Antigravity CLI.",
   "keywords": [
     "gemini",
@@ -33,7 +33,8 @@
     "rules/",
     "config/",
     "scripts/",
-    "GEMINI.md",
+    "resources/image/oma_logo_02.png",
+    "resources/image/oma_logo_02_small.png",
     "gemini-extension.json",
     "agents/",
     "protocols/",

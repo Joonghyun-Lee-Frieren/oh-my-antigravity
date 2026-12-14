@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-1.2.1-0d8a83)](history.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-0d8a83)](history.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Joonghyun-Lee-Frieren/oh-my-antigravity/version-check.yml?branch=main&label=checks)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -17,7 +17,7 @@
 
 ```bash
 agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-agy plugin list
+agy plugin list --json
 ```
 
 在 CLI 中查看 `/plugin list` 和 `/hooks`，然后开始：
@@ -39,9 +39,11 @@ Design Check。通过后，**结束设计轮次**。在下一轮执行：
 准确的控制器命令、JSON 示例、恢复方法和约束边界，请参阅
 [受保护工作流指南](guide/guarded-workflow.md)。
 
-## v1.2.1 新功能
+## v1.2.2 新功能
 
-模型目录现遵循 Gemini 指南，并包含 Orchestrator (Neon) 和 Orchestrator (Carbon)。调用前检查会阻止不允许的模型。v1.2.0 的工作流保护保持不变。
+支持 `read_file`、`write_file` 和 `edit_file` 的单处及多处编辑。对于超过 400 行的文件，除非计划已批准重写，否则每次调用选中的原文合计不得超过 200 行。
+
+新一轮执行编号回到 0 时也能正常结束。自动继续后若仍有待修复项，请在下一轮运行 `/oma-team-fix`。CLI 提供根会话 ID 时，插件会检查其是否与工作流所有者一致，并单独记录审查者的会话 ID。
 
 ## v1.2.0 新功能
 
@@ -73,7 +75,7 @@ Markdown 按标题分片，每片使用新对话，并由中央判定器审核�
 
 ## 模型
 
-模型目录依据 [Gemini 模型指南](https://aistudio.google.com/docs/choosing-a-model)；CLI 可用性参见 [Antigravity 模型文档](https://antigravity.google/docs/models)。核实日期：2026-11-20。
+运行 `agy models` 查看账户可用的模型，通过 `/model` 或 `agy --model <id>` 选择。
 
 | 角色 | Neon | Carbon | Balanced / Hydrogen |
 | --- | --- | --- | --- |
@@ -82,9 +84,11 @@ Markdown 按标题分片，每片使用新对话，并由中央判定器审核�
 | 快速任务 | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` |
 | 审查与验证 | `gemini-4-neon-high` | `gemini-4-carbon-high` | `gemini-4-hydrogen-high` |
 
-允许的通用模型为 Gemini 4 Neon、Carbon、Hydrogen 和 Gemini 3.5 Flash-Lite。指南建议将 Flash-Lite 用于 API 文本任务；其在 Antigravity CLI 中的可用性尚未确认，因此 CLI 配置不依赖它。专用 API 模型并非通用 CLI 代理模型。选择前请用 `agy models` 确认账户可用性。
+Gemini 3.5 Flash-Lite 也在允许列表中。由于尚未确认 CLI 是否支持该模型，内置配置使用 Gemini 4。
 
-原生选项 `agy --model "Orchestrator (Neon)"` 和 `agy --model "Orchestrator (Carbon)"` 将对应规划模型与 Hydrogen 组合，推理级别固定。插件在调用前阻止未允许或未报告的模型，包括 Orchestrator (Argon)。此检查仅在插件和钩子启用时生效，不会修改 CLI 模型选择列表。请通过 `/model` 或 `agy --model <id>` 选择可用且允许的模型。子代理继承当前模型。配置仅提供角色建议，不会自动切换；`auto` 保留当前选择，`custom` 需要四个允许的角色 ID。
+符合条件的 Pro 和 Ultra 账户可在 `/model` 中选中 Orchestrator，按 `Tab` 分别设置 Planner 和 Executor 的模型与推理级别。规划请选择 Neon 或 Carbon，执行请选择 Hydrogen 或 Neon。Enterprise 和 ADC 在支持时使用 Carbon 与 Hydrogen，两者均为 High。
+
+钩子仅检查上报的 `modelName`，会阻止未上报或未经允许的 ID，无法检查隐藏的角色设置。子代理与 `auto` 继承当前选择，`custom` 需要四个获准的角色 ID。
 
 ## 工作流与角色
 
@@ -145,7 +149,8 @@ npm test
 npm run test:skills
 npm run test:generated
 npm run test:version
-agy plugin validate .
+npm run test:package
+agy plugin validate . --strict --json
 ```
 
 在 `protocols/oma/` 中编辑命令流程，然后运行 `npm run build:skills`。

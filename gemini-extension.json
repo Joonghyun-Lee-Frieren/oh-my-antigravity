@@ -1,12 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/packages/cli/schemas/gemini-extension.json",
   "name": "oh-my-antigravity",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Legacy migration marker. Install the native oh-my-antigravity plugin with agy plugin install.",
   "author": "Joonghyun-Lee-Frieren",
   "license": "MIT",
   "homepage": "https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity",
   "sourceUrl": "https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity",
-  "contextFileName": "GEMINI.md",
+  "contextFileName": "context/oma-core.md",
   "settings": []
 }

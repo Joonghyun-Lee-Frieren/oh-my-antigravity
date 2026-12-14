@@ -1,7 +1,7 @@
 ---
 name: oma-planner
 description: Use to break a request into ordered phases, tasks, and validation checkpoints.
-tools: [view_file, list_dir, find_by_name, grep_search, search_web, read_url_content]
+tools: [read_file, list_dir, find_by_name, grep_search, search_web, read_url_content]
 mainAgent: false
 subagent: true
 model: inherit

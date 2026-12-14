@@ -1,4 +1,4 @@
-# Guarded workflow (v1.2.0)
+# Guarded workflow (v1.2.2)
 
 OmA is a native Antigravity CLI plugin. Use a current CLI and Node.js 20+.
 Inspect `/plugin list` and `/hooks` after installing. Skill entrypoints stay within
@@ -194,7 +194,7 @@ hooks, and scripts/workflow.mjs force critical care; config/api/contract path se
 force at least elevated care. Unknown semantic risk still needs judgment. Classification
 cannot remove executable checks, independent review, turn separation, or locks.
 
-At fully idle model_stop, Stop locks files whose covering checks and all sections
+At fully idle `NO_TOOL_CALL` or legacy `model_stop`, Stop locks files whose covering checks and all sections
 passed. Failed checks and non-passing sections become repair units. The selected
 batch restricts editable files. Do not fix queued units merely because they share a
 file. A check may group diagnostics; split checks during design for finer scheduling.
@@ -204,7 +204,8 @@ subsequent workflows. Scope changes and locked-code regressions require explicit
 operator recovery. Two unchanged repeated failures block further repairs. At most
 two verification reminders continue an unverified implementation. Duplicate Stop,
 cancellation, errors, exhausted executions, and live background tasks do not restart
-repair loops. Missing reviews stop normally, without an infinite continuation loop.
+repair loops. If a continuation ends with another repair batch, run `/oma-team-fix`
+in the next turn. Missing reviews stay pending until `/oma-team-verify`.
 
 ## Evidence Window and Session Trail
 
@@ -248,9 +249,10 @@ Authenticated CLI smoke tests remain necessary for each deployed runtime build.
 
 ## Models and sources
 
-config/models.json retains Gemini 4 Argon and Gemini 3.8 Flash recommendations.
-Run agy models for account availability and select through agy --model or the runtime
-selector. Subagents inherit the selected model; hooks do not override it.
+`config/models.json` recommends Gemini 4 Hydrogen for balanced work and Neon or
+Carbon for heavier planning and review. Use `agy models` for account availability.
+Select with `agy --model` or `/model`. Workers inherit that selection. PreInvocation
+checks the reported model ID and cannot inspect hidden Orchestrator settings.
 
 [Official hooks](https://antigravity.google/docs/hooks),
 [plugins](https://antigravity.google/docs/plugins?tab=cli),

@@ -22,10 +22,10 @@ if (pluginJson.name !== packageJson.name || !pluginJson.description) {
 
 console.log(`Source version (package.json): ${version}`);
 
-if (extensionJson.version !== version) {
-  errors.push(
-    `gemini-extension.json version (${extensionJson.version}) does not match package.json (${version})`,
-  );
+for (const [file, manifest] of [["plugin.json", pluginJson], ["gemini-extension.json", extensionJson]]) {
+  if (manifest.version !== version) {
+    errors.push(`${file} version (${manifest.version}) does not match package.json (${version})`);
+  }
 }
 
 if (!fs.existsSync(syncVersionPath)) {

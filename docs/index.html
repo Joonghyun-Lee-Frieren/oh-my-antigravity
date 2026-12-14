@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OmA v1.2 brings complete source-window coverage, honest failure exits, Python AST checks, execution receipts, dependency-ordered repairs and blind section review to Antigravity CLI.">
+  <meta name="description" content="OmA v1.2.2 protects native Antigravity CLI file edits, checks reviewer identity and keeps repair work bounded across turns.">
   <meta name="theme-color" content="#073d3a">
   <title>OmA &mdash; Guarded workflows for Antigravity CLI</title>
   <style>
@@ -24,20 +24,21 @@
     footer{padding:35px 0 42px;display:flex;justify-content:space-between;gap:20px;font-size:.8rem;color:var(--muted)}footer a{color:var(--muted)}
     @media(max-width:900px){.hero{grid-template-columns:1fr;gap:35px;padding:52px 0}.terminal{max-width:620px}.flow{grid-template-columns:1fr 1fr}.flow article:nth-child(2){border-right:0}.flow article:nth-child(-n+2){border-bottom:1px solid var(--line)}.cards{grid-template-columns:1fr 1fr}.split{gap:18px}.thanks{grid-template-columns:1fr;gap:18px}}
     @media(max-width:560px){.wrap{width:calc(100% - 32px)}nav{gap:10px}.brand span{display:none}.navlinks{gap:14px;font-size:.8rem}.hero{padding-top:43px}h1{font-size:2.9rem}.strip{gap:10px 22px;justify-content:flex-start}.cards,.split,.flow,.release-cards{grid-template-columns:1fr}.flow article{border-right:0;border-bottom:1px solid var(--line)}.flow article:last-child{border:0}.flow b{margin-bottom:10px}.card{padding:23px}section{padding-top:45px}.thanks{margin-top:45px;padding:27px}footer{flex-direction:column;gap:10px}th,td{padding:14px 17px}.section-head{align-items:center}.section-number{white-space:nowrap}}
+    @media(max-width:360px){nav{flex-wrap:wrap}.navlinks{width:100%;justify-content:space-between;gap:6px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   </style>
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">Skip to content</a>
   <div class="wrap">
     <nav aria-label="Main navigation">
-      <a class="brand" href="#">OmA<span>OH-MY-ANTIGRAVITY</span></a>
+      <a class="brand" href="#top">OmA<span>OH-MY-ANTIGRAVITY</span></a>
       <div class="navlinks"><a href="#release">Updates</a><a href="#workflow">Workflow</a><a href="#models">Models</a><a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity">GitHub ↗</a></div>
     </nav>
     <main id="main">
       <header class="hero">
         <div>
-          <p class="eyebrow">v1.2.1 · Native Antigravity CLI plugin</p>
+          <p class="eyebrow">v1.2.2 · Native Antigravity CLI plugin</p>
           <h1>Small skills.<br>Concrete limits.<br><em>Evidence first.</em></h1>
           <p class="lead">Read the full selected sources. Preserve dependency boundaries. Repair a few related failures at a time, then ask an independent reviewer for concrete counterexamples.</p>
           <div class="actions"><a class="button" href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity#install">Get started ↗</a><a class="button secondary" href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/guide/guarded-workflow.md">Read the guard contract</a></div>
@@ -55,17 +56,15 @@
       </header>
       <div class="strip"><span><strong>≤20 lines</strong> per skill entrypoint</span><span><strong>Read-only</strong> worker tools</span><span><strong>≤3 groups</strong> per repair batch</span><span><strong>≤120 lines</strong> per review</span></div>
       <section id="release">
-        <div class="section-head"><h2>Make the next shortcut visible.</h2><span class="section-number">v1.2.0</span></div>
-        <p class="intro">Built from the supplied Part 1–7 architecture: enforce source coverage, keep honest failure exits, and narrow both repair and review. Scope Brief, Design Check and Session Trail carry the decisions and evidence across turns.</p>
+        <div class="section-head"><h2>Several edits, one scope check.</h2><span class="section-number">v1.2.2</span></div>
+        <p class="intro">Change several parts of a file in one call. OmA checks every replacement before the CLI applies the batch. If any change fails the guard, the entire call stops.</p>
         <div class="release-cards">
-          <article class="card"><code>/oma-read · /oma-probe</code><h3>Cover the source, including the tail</h3><p>Register versioned snapshots, page every byte window, and record real CLI help. Missing source coverage or a failed required probe prevents handoff.</p></article>
-          <article class="card"><code>Read-only boundaries</code><h3>Keep dependencies intact</h3><p>Fingerprint declared dependency trees. Large-file writes need a planned rewrite; other edits target bounded existing chunks.</p></article>
-          <article class="card"><code>/oma-failure</code><h3>An honest failure exit</h3><p>Report DEPENDENCY_DEFECT with a real failed check, or name an external blocker. Preserve evidence and locks without inventing successful behavior.</p></article>
-          <article class="card"><code>AST + execution receipts</code><h3>Check structure. Record execution.</h3><p>Parse scoped Python for suspicious success shortcuts. Bind real status, output and source/input hashes to immutable receipts. Missing Python fails honestly.</p></article>
-          <article class="card"><code>/oma-repair-context</code><h3>Fix related failures in order</h3><p>Sealed dependency groups determine the next bounded batch. Real diagnostics are paged. A→B→A oscillation narrows focus to one group.</p></article>
-          <article class="card"><code>Blind section jury</code><h3>Find the counterexample first</h3><p>Markdown shards follow headings; each uses a fresh reviewer conversation. A central judge requires criterion-level evidence and vetoes unrequested nonmaterial demands.</p></article>
+          <article class="card"><code>edit_file</code><h3>One limit across all edits</h3><p>In a file over 400 lines, two changes targeting 120 and 80 lines fit in one call. A larger change needs separate calls or a rewrite approved during design.</p></article>
+          <article class="card"><code>read_file · write_file</code><h3>Keep evidence intact</h3><p>Workers can read source files. Only the owner can write inside the approved scope. Use <strong>/oma-evidence</strong> for a verified log excerpt, even when the file has a local URI.</p></article>
+          <article class="card"><code>Review receipts</code><h3>Check who reviewed the change</h3><p>OmA checks the root conversation when the CLI reports it. Each receipt still identifies the individual reviewer who submitted the verdict.</p></article>
+          <article class="card"><code>Stop · /oma-team-fix</code><h3>Resume the next repair batch</h3><p>A new turn can restart at execution zero. If an automatic continuation finds more repairs, OmA saves the batch for <strong>/oma-team-fix</strong> in the next turn.</p></article>
         </div>
-        <p class="note">Read coverage proves delivery, not comprehension. AST patterns and tool guards complement behavioral tests and runtime sandboxing; they do not guarantee zero defects. Python scopes require Python 3.9+. <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/guide/series-runtime.md">Part 1–7 mapping, schemas and limits ↗</a></p>
+        <p class="note">Run <code>agy plugin validate . --strict --json</code> in a local checkout. After installation, check <code>agy plugin list --json</code> and <code>/hooks</code>. OmA requires Node.js 20+ and Python 3.9+ for Python scopes. <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/guide/series-runtime.md">Workflow schemas and limits ↗</a></p>
         <p class="note">Care scales with the scope: routine, elevated, and critical work use review caps of 120, 90, and 60 lines and repair batches of 3, 2, and 1. Sensitive paths can only raise care. Every profile retains real checks and independent receipts. <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/guide/session-continuity.md">Read the operating guide ↗</a></p>
       </section>
       <section id="workflow">
@@ -94,21 +93,21 @@
       </section>
       <section id="models">
         <div class="section-head"><h2>Current models. Explicit selection.</h2><span class="section-number">03 / MODELS</span></div>
-        <p class="intro">Gemini 4 Neon, Carbon, and Hydrogen power the recommended CLI profiles. The Gemini guide also lists 3.5 Flash-Lite for API text workloads; its CLI availability is unverified.</p>
+        <p class="intro">Run <code>agy models</code> to see which models your account offers. Select one with <code>/model</code> or <code>agy --model &lt;id&gt;</code>. These profiles use Gemini 4. CLI availability for Gemini 3.5 Flash-Lite remains unverified.</p>
         <div class="table-wrap"><table><caption class="skip">Recommended model profiles by workflow lane</caption><thead><tr><th scope="col">Lane</th><th scope="col">Neon</th><th scope="col">Carbon</th><th scope="col">Balanced / Hydrogen</th></tr></thead><tbody>
           <tr><td>Design &amp; planning</td><td><code>gemini-4-neon-high</code></td><td><code>gemini-4-carbon-high</code></td><td><code>gemini-4-hydrogen-high</code></td></tr>
           <tr><td>Implementation</td><td><code>gemini-4-hydrogen-medium</code></td><td><code>gemini-4-hydrogen-medium</code></td><td><code>gemini-4-hydrogen-medium</code></td></tr>
           <tr><td>Quick work</td><td><code>gemini-4-hydrogen-low</code></td><td><code>gemini-4-hydrogen-low</code></td><td><code>gemini-4-hydrogen-low</code></td></tr>
           <tr><td>Review &amp; verification</td><td><code>gemini-4-neon-high</code></td><td><code>gemini-4-carbon-high</code></td><td><code>gemini-4-hydrogen-high</code></td></tr>
         </tbody></table></div>
-        <p class="note">Checked 2026-11-20 against the <a href="https://aistudio.google.com/docs/choosing-a-model">Gemini model guide</a> and <a href="https://antigravity.google/docs/models">Antigravity model documentation</a>. Run <code>agy models</code> to check account availability. Native <code>Orchestrator (Neon)</code> and <code>Orchestrator (Carbon)</code> combine the planner with Hydrogen at fixed effort. Select an allowed model with <code>/model</code> or <code>agy --model &lt;id&gt;</code>.</p>
-        <p class="note">The enabled plugin blocks unapproved or unreported models before invocation, including Orchestrator (Argon). It does not change the CLI picker. Workers inherit the selected model; profiles are recommendations and do not switch models automatically. Specialized API models are not general-purpose CLI agent models.</p>
+        <p class="note">On eligible Pro and Ultra accounts, highlight <strong>Orchestrator</strong> in <code>/model</code> and press <code>Tab</code> to set each role’s model and effort. Choose Neon or Carbon for planning and Hydrogen or Neon for execution. Enterprise and ADC use Carbon and Hydrogen at high effort where available.</p>
+        <p class="note">The enabled plugin blocks unapproved or missing model IDs before invocation. It sees only the reported model name. Verify both roles in the CLI. Workers inherit your selection and profiles never switch models automatically.</p>
       </section>
       <section>
         <div class="section-head"><h2>Native from the entrypoint down.</h2><span class="section-number">04 / UPGRADE</span></div>
         <div class="split">
           <article class="migration"><h3>Moving from v1.0</h3><p>Reinstall with <code>agy plugin install</code>. New plans require Scope Brief and native Design Check. Current clients must support child review messages and hooks.</p><p>Existing v1.0 sealed work can finish through its legacy path. New plans use native independent receipts; missing support remains unknown.</p><a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity#upgrade-from-v10-or-gemini-cli">Migration details ↗</a></article>
-          <article class="migration"><h3>A compact control plane</h3><p>64 short skill entrypoints, 16 capability-limited workers, and three guard events. New workflows use the v2 reading and jury contract; existing sealed work retains its prior contract.</p><p>Use <code>/oma-status</code> for progress, <code>/oma-doctor</code> for diagnostics, and <code>/oma-team-verify</code> for remaining evidence.</p><a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/history.md">Read the v1.2.0 history ↗</a></article>
+          <article class="migration"><h3>Check your installation</h3><p>The plugin ships 64 skills, 16 read-only workers and three guard events. The native manifest now includes its version and logo.</p><p>Use <code>/oma-status</code> for progress, <code>/oma-doctor</code> for diagnostics, and <code>/oma-team-verify</code> for remaining evidence.</p><a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/history.md">Read the v1.2.2 history ↗</a></article>
         </div>
       </section>
       <aside class="thanks" aria-label="Acknowledgment"><h2>Ideas worth building on.</h2><p><strong>Special thanks to <a href="https://www.threads.com/@hyunuk.lim" style="color:var(--accent)">@hyunuk.lim</a> (threads).</strong> His threads and posts were a major help in shaping this refactor: thin skills, physical tool constraints, honest failure, bounded repairs, and focused reviews.<br><br>Further reading: <a href="https://medium.com/@dev.hyunuk/3f86bb9b8ab7" style="color:var(--accent)">his Medium article on the ideas behind the v1.0 renewal</a>. Thank you for sharing the concepts and experience that helped shape OmA’s workflow.</p></aside>
@@ -121,7 +120,7 @@
         </figure>
       </section>
     </main>
-    <footer><span>oh-my-antigravity · v1.2.1 · MIT</span><span><a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/README_ko.md" lang="ko">한국어</a> · <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity">Source</a> · <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/history.md">History</a> · <a href="https://github.com/sponsors/Joonghyun-Lee-Frieren">Sponsor</a></span></footer>
+    <footer><span>oh-my-antigravity · v1.2.2 · MIT</span><span><a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/README_ko.md" lang="ko">한국어</a> · <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity">Source</a> · <a href="https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/blob/main/docs/history.md">History</a> · <a href="https://github.com/sponsors/Joonghyun-Lee-Frieren">Sponsor</a></span></footer>
   </div>
   <script>
     const copy = document.getElementById('copy');

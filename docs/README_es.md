@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-1.2.1-0d8a83)](history.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-0d8a83)](history.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Joonghyun-Lee-Frieren/oh-my-antigravity/version-check.yml?branch=main&label=checks)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -18,7 +18,7 @@ Requiere una versión actual de Antigravity CLI y Node.js 20 o superior.
 
 ```bash
 agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-agy plugin list
+agy plugin list --json
 ```
 
 Dentro de la CLI, consulta `/plugin list` y `/hooks`, y empieza con:
@@ -42,9 +42,11 @@ permisos o pruebas puede terminar en `blocked` o `unknown`; nunca se exige respo
 Consulta la [guía del flujo de trabajo protegido](guide/guarded-workflow.md) para conocer los comandos
 exactos del controlador, los ejemplos JSON, la recuperación y los límites de las restricciones.
 
-## Novedades de la v1.2.1
+## Novedades de la v1.2.2
 
-El catálogo sigue la guía Gemini e incluye Orchestrator (Neon) y Orchestrator (Carbon). Una comprobación previa bloquea los modelos no permitidos. Se mantienen las protecciones del flujo de trabajo de v1.2.0.
+Se admiten `read_file`, `write_file` y cambios individuales o múltiples con `edit_file`. En archivos de más de 400 líneas, cada llamada puede abarcar hasta 200 líneas de texto original en total, salvo que el plan autorice una reescritura.
+
+El cierre del turno funciona aunque el contador vuelva a cero. Si quedan reparaciones tras una continuación automática, ejecuta `/oma-team-fix` en el siguiente turno. Cuando la CLI envía el ID de la conversación raíz, se comprueba que corresponde al propietario y se registra por separado el ID del revisor.
 
 ## Novedades de la v1.2.0
 
@@ -83,7 +85,7 @@ Consulta los [esquemas y ejemplos](guide/session-continuity.md).
 
 ## Modelos
 
-El catálogo sigue la [guía de modelos Gemini](https://aistudio.google.com/docs/choosing-a-model); la [documentación de Antigravity](https://antigravity.google/docs/models) describe su disponibilidad en CLI. Consulta: 2026-11-20.
+Consulta `agy models` y selecciona un modelo disponible con `/model` o `agy --model <id>`.
 
 | Rol | Neon | Carbon | Balanced / Hydrogen |
 | --- | --- | --- | --- |
@@ -92,9 +94,11 @@ El catálogo sigue la [guía de modelos Gemini](https://aistudio.google.com/docs
 | Tareas rápidas | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` |
 | Revisión y verificación | `gemini-4-neon-high` | `gemini-4-carbon-high` | `gemini-4-hydrogen-high` |
 
-Los modelos generales permitidos son Gemini 4 Neon, Carbon, Hydrogen y Gemini 3.5 Flash-Lite. La guía recomienda Flash-Lite para texto mediante API; su disponibilidad en Antigravity CLI no está verificada, por lo que no se incluye en perfiles CLI. Los modelos API especializados no son modelos generales para agentes CLI. Consulta `agy models` y las condiciones de tu cuenta antes de elegir.
+También se permite Gemini 3.5 Flash-Lite. Los perfiles integrados usan Gemini 4 porque la disponibilidad de Flash-Lite en la CLI sigue sin confirmarse.
 
-Las opciones nativas `agy --model "Orchestrator (Neon)"` y `agy --model "Orchestrator (Carbon)"` combinan el planificador indicado con Hydrogen y usan esfuerzo fijo. El plugin bloquea antes de la invocación los modelos no permitidos o no identificados, incluido Orchestrator (Argon). Esta comprobación solo actúa con el plugin y hook activos; no cambia el selector CLI. Elige un modelo permitido y disponible con `/model` o `agy --model <id>`. Los subagentes heredan la selección. Los perfiles recomiendan roles, sin cambiar modelos automáticamente; `auto` conserva la selección y `custom` exige cuatro ID permitidos.
+En cuentas Pro y Ultra compatibles, selecciona Orchestrator en `/model` y pulsa `Tab` para configurar el modelo y el esfuerzo de cada rol. Elige Neon o Carbon para planificar y Hydrogen o Neon para ejecutar. En Enterprise y ADC, cuando está disponible, se usa Carbon con Hydrogen y esfuerzo alto en ambos.
+
+El hook comprueba el `modelName` declarado y bloquea los ID ausentes o no autorizados. No puede ver ajustes ocultos de cada rol. Los subagentes y `auto` heredan la selección. `custom` requiere cuatro ID autorizados.
 
 ## Flujos de trabajo y roles
 
@@ -167,7 +171,8 @@ npm test
 npm run test:skills
 npm run test:generated
 npm run test:version
-agy plugin validate .
+npm run test:package
+agy plugin validate . --strict --json
 ```
 
 Edita los procedimientos de comandos en `protocols/oma/` y ejecuta `npm run build:skills`.

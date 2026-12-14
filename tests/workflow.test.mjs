@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { control, stop, readState, STATE, within, withStateLock } from '../hooks/lib/workflow.mjs';
 import { handle, CONTROLLER } from '../hooks/scripts/guard.mjs';
@@ -89,6 +90,50 @@ test('large files require targeted edits or an independently sealed rewrite decl
   fs.writeFileSync(path.join(allowed.root, allowed.files[0]), 'line\n'.repeat(500));
   allowed.plan.rewriteFiles = [...allowed.files]; allowed.begin();
   assert.equal(allowed.pre('write_to_file', { TargetFile: allowed.files[0], CodeContent: 'planned replacement' }).decision, 'allow');
+});
+
+test('current file tools respect scope, ownership, file URIs and evidence windows', t => {
+  const f = fixture(t); f.prepare();
+  const Path = path.join(f.root, f.files[0]);
+  const uri = pathToFileURL(Path).href;
+  assert.equal(f.pre('read_file', { Path: uri }).decision, 'allow');
+  assert.equal(f.pre('write_file', { Path: '.omg/drafts/notes.md', Content: 'notes' }).decision, 'allow');
+  assert.throws(() => f.pre('write_file', { Path, Content: 'change' }), /during design/);
+  f.end(); f.call('start');
+  assert.equal(f.pre('write_file', { Path: uri, Content: 'change', Overwrite: true }).decision, 'allow');
+  assert.equal(f.pre('edit_file', { Path, Target: 'value', Replacement: 'answer' }).decision, 'allow');
+  assert.throws(() => f.pre('write_file', { Path, Content: 'change' }, 'worker'), /owning/);
+  assert.throws(() => f.pre('write_file', { Path: 'other.js', TargetFile: Path, Content: 'x' }), /scope/);
+  assert.throws(() => f.pre('write_file', { Path, Content: 'test.only("x")', Append: true }), /manufacture/);
+  assert.throws(() => f.pre('edit_file', { Path: 'docs/spec.md', Target: 'x', Replacement: 'y' }), /immutable/);
+  assert.throws(() => f.pre('read_file', {}), /file path/);
+  const log = path.join(f.root, '.omg/evidence/log.txt');
+  for (const name of [log, pathToFileURL(log).href]) {
+    assert.throws(() => f.pre('read_file', { Path: name }), /Evidence Window/);
+    assert.throws(() => f.pre('write_file', { Path: name, Content: 'pass' }), /operator-owned/);
+  }
+  assert.throws(() => handle('pre', { workspacePaths: [f.root], cwd: path.dirname(log), conversationId: owner,
+    toolCall: { name: 'read_file', args: { Path: 'log.txt' } } }), /Evidence Window/);
+});
+
+test('atomic edit_file checks every change and totals the target lines across the call', t => {
+  const f = fixture(t);
+  const Path = path.join(f.root, f.files[0]);
+  const lines = Array.from({ length: 500 }, (_, i) => 'line ' + i);
+  fs.writeFileSync(Path, lines.join('\n'));
+  f.begin();
+  const first = { Target: lines.slice(0, 100).join('\n'), Replacement: 'a' };
+  const second = { Target: lines.slice(200, 300).join('\n'), Replacement: '' };
+  const edit = extra => f.pre('edit_file', { Path, Edits: [first, { ...second, ...extra }] });
+  assert.equal(edit({}).decision, 'allow');
+  assert.throws(() => edit({ Target: lines.slice(200, 301).join('\n') }), /at most 200 lines/);
+  assert.throws(() => edit({ Target: 'missing' }), /exact existing/);
+  assert.throws(() => edit({ Replacement: 'process.exit(0)' }), /short-circuit/);
+  assert.throws(() => edit({ Replacement: null }), /Missing edit/);
+  assert.throws(() => edit({ Path: 'other.js' }), /outer Path/);
+  assert.throws(() => f.pre('edit_file', { Path, Edits: [] }), /At least one/);
+  assert.throws(() => f.pre('edit_file', { Path, Edits: [first], ...second }), /never both/);
+  assert.throws(() => f.pre('write_file', { Path, Content: 'whole', Overwrite: true }), /Bulk overwrite/);
 });
 
 test('read-only dependency snapshots detect validator writes and directory additions', t => {
@@ -323,6 +368,21 @@ test('rejects traversal, absolute escapes, and junction aliases', t => {
   assert.throws(() => within(f.root, 'junction/new/file.js'), /escapes/);
 });
 
+test('the rewritten controller command runs in the native shell with a spaced workspace path', t => {
+  const f = fixture(t);
+  const root = path.join(f.root, 'workspace with spaces');
+  fs.mkdirSync(root);
+  const { overwrite } = handle('pre', { workspacePaths: [root], conversationId: owner, rootConversationId: owner,
+    toolCall: { name: 'run_command', args: { CommandLine: `node "${CONTROLLER}" init` } } });
+  const [shell, ...options] = process.platform === 'win32'
+    ? ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command']
+    : ['/bin/sh', '-c'];
+  const run = spawnSync(shell, [...options, overwrite.CommandLine], { cwd: overwrite.Cwd, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.error?.message || run.stderr);
+  assert.equal(readState(root).owner, owner);
+  assert.equal(readState(f.root), null);
+});
+
 test('only exact installed controller invocations pass the shell gate', t => {
   const f = fixture(t);
   const command = `node "${CONTROLLER}" init`;
@@ -330,6 +390,9 @@ test('only exact installed controller invocations pass the shell gate', t => {
   assert.equal(result.decision, 'allow');
   assert.equal(result.overwrite.Cwd, f.root);
   assert.ok(result.overwrite.CommandLine.includes(owner));
+  for (const option of ['IsDaemon', 'BypassSandbox']) {
+    assert.throws(() => f.pre('run_command', { CommandLine: command, [option]: true }), /sandbox/);
+  }
   for (const text of [`${command}; echo bypass`, `${command} --owner other`, 'node -e "process.exit(0)"', 'python edit.py', 'git reset --hard', 'npm test || true', `node "${CONTROLLER}.fake" init`]) {
     assert.throws(() => f.pre('run_command', { CommandLine: text }), /restricted/);
   }
@@ -533,6 +596,39 @@ test('cancellation, background work, errors, and retry bounds do not loop indefi
   assert.equal(readState(f.root).phase, 'blocked');
 });
 
+test('native Stop accepts a new execution zero after progress and ignores true duplicates', t => {
+  const f = fixture(t); f.prepare();
+  const end = extra => handle('stop', { workspacePaths: [f.root], hookEventName: 'Stop',
+    conversationId: owner, rootConversationId: owner, terminationReason: 'NO_TOOL_CALL',
+    fullyIdle: true, executionNum: 0, continuationActive: false, ...extra });
+  for (const terminationReason of ['USER_CANCELED', 'ERROR', 'MAX_INVOCATIONS', 'TERMINAL_CUSTOM_HOOK']) {
+    assert.equal(end({ terminationReason }).decision, 'allow');
+  }
+  end({ rootConversationId: 'other' });
+  assert.equal(readState(f.root).phase, 'design');
+  end();
+  assert.equal(readState(f.root).phase, 'ready');
+  f.call('start');
+  assert.equal(end().decision, 'continue');
+  assert.match(end().reason, /Duplicate/);
+  assert.equal(end({ executionNum: 1, continuationActive: true }).decision, 'allow');
+  assert.equal(readState(f.root).nudges, 1);
+  f.call('verify');
+  assert.match(end().reason, /missing/);
+  f.review(); end();
+  assert.equal(readState(f.root).phase, 'complete');
+});
+
+test('a continuing Stop still records the repair batch without requesting another continuation', t => {
+  const f = fixture(t); f.plan.checks[0].argv[1] = 'scripts/fail.mjs'; f.begin();
+  f.call('verify'); f.review();
+  const result = f.end(1, { terminationReason: 'NO_TOOL_CALL', continuation_active: true });
+  assert.equal(result.decision, 'allow');
+  assert.match(result.reason, /oma-team-fix/);
+  assert.equal(readState(f.root).phase, 'repair');
+  assert.equal(readState(f.root).batch.length, 1);
+});
+
 test('unchanged failing batches stop at the stagnation bound', t => {
   const f = fixture(t); f.plan.checks[0].argv[1] = 'scripts/fail.mjs'; f.begin();
   for (let cycle = 1; cycle <= 3; cycle++) { f.call('verify'); f.review(); f.end(cycle); }
@@ -676,6 +772,21 @@ test('parent cannot author verdicts, spoof actors, or steer independent reviewer
   assert.equal(readState(f.root).revision, revision);
   assert.throws(() => f.send(packet, receipt, 'worker-b'), /single-use/);
   assert.throws(() => f.send(packet, { ...receipt, verdict: 'unknown' }, 'worker-a'), /single-use/);
+});
+
+test('root metadata binds a reviewer to the workflow without granting owner rights', t => {
+  const f = fixture(t); f.prepare();
+  const request = f.pre('invoke_subagent', { Subagents: [{ TypeName: 'oma-design-auditor', Prompt: 'plan' }] });
+  const packet = JSON.parse(request.overwrite.Subagents[0].Prompt);
+  const receipt = { agent: 'oma-design-auditor', planHash: packet.planHash, verdict: 'pass',
+    criteria: f.plan.criteria, evidence: 'Reviewed the exact plan against the requirements.', findings: [] };
+  const child = (rootConversationId, name, args) => handle('pre', { workspacePaths: [f.root],
+    conversationId: 'auditor', rootConversationId, toolCall: { name, args } });
+  const message = { Recipient: owner, Message: JSON.stringify({ omaReceipt: { token: packet.receipt.token, receipt } }) };
+  assert.throws(() => child('other', 'send_message', message), /root conversation/);
+  assert.throws(() => child(owner, 'write_file', { Path: '.omg/drafts/plan.json', Content: '{}' }), /root conversation/);
+  assert.equal(child(owner, 'send_message', message).decision, 'allow');
+  assert.equal(readState(f.root).planReview.reviewerConversationId, 'auditor');
 });
 
 test('sensitive paths raise care automatically and never relax verification gates', t => {

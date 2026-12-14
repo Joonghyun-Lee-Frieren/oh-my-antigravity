@@ -7,10 +7,12 @@ Use the user request following this skill invocation.
 
 Inspect root hooks.json: exactly one named oma-workflow registration with PreToolUse,
 PreInvocation, and Stop. Timeout units are seconds. No legacy BeforeModel/AfterAgent.
-Hook script paths are relative to the installed plugin hook directory; do not invent a
-PLUGIN_ROOT variable. Check Node.js availability and inspect /hooks in the runtime.
-Validate with agy plugin validate <plugin-directory>.
-Check read-only agent allowlists and commandExecutionPolicy off.
+Hook commands run from the plugin root. Verify relative script paths, Node.js and /hooks.
+Have the operator run agy plugin validate <plugin-directory> --strict --json.
+Check agent allowlists for read_file and commandExecutionPolicy off. Check write_file
+and every edit_file change against the same scope. Verify child receipts match
+rootConversationId when supplied and retain the actual sender's conversationId.
+Check idle NO_TOOL_CALL completion and ensure an active continuation cannot loop.
 Check malformed state denies writes, root/owner derive from event metadata, shell calls
 only invoke the installed controller, and no extra flags/separators/inline code are accepted.
 Check current hashes, review coverage, batch size <=3, owner, and bounded continuations.

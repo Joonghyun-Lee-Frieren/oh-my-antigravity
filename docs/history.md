@@ -2,6 +2,15 @@
 
 All notable changes to oh-my-antigravity are documented here.
 
+## v1.2.2 - Native file tools and turn completion (2026-12-14)
+
+- Added guarded file reads, writes and atomic edits. All changes in a single call share the large-file target limit. File URIs use the same path checks.
+- Fixed normal turn completion when the CLI reuses execution zero. Active continuations can finish reviews or queue repairs without requesting another automatic run.
+- Checked the root conversation on review receipts when available, preserving each reviewer's identity.
+- Fixed controller calls in Windows PowerShell when the Node executable or workspace path contains spaces.
+- Updated the native plugin version, marketplace logo, read-only worker tools and strict validation instructions. The migration marker loads the existing core context directly.
+- Updated Orchestrator role and effort instructions in the model skill, website and READMEs.
+
 ## v1.2.1 - Model policy and Orchestrator (2026-11-20)
 
 - Aligned the approved general model catalog with the Gemini model guide and added native Neon and Carbon Orchestrator selections. Flash-Lite CLI availability remains unverified.

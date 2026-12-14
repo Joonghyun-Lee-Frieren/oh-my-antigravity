@@ -1,7 +1,7 @@
 ---
 name: oma-reviewer
 description: Review one code section of at most 120 lines with concrete findings and explicit unknowns.
-tools: [view_file, list_dir, find_by_name, grep_search, send_message]
+tools: [read_file, list_dir, find_by_name, grep_search, send_message]
 mainAgent: false
 subagent: true
 model: inherit

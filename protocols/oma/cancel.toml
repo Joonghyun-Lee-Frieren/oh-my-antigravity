@@ -5,6 +5,7 @@ $ARGUMENTS
 
 If the workflow is active, save a reason under .omg/drafts/cancel.json and submit
 controller block. Retain source changes, evidence, receipts, locks, and remaining issues.
-Native cancellation or non-model_stop termination never launches a Stop repair continuation.
+Stop can request repairs only after fully idle NO_TOOL_CALL or legacy model_stop completion.
+Cancellation, errors, exhausted limits and active continuations never request another run.
 Give the operator a concise status and recovery handoff. Do not delete state or unlock files.
 """

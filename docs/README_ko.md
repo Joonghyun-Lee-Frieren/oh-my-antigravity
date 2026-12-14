@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-1.2.1-0d8a83)](history.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-0d8a83)](history.md)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Joonghyun-Lee-Frieren/oh-my-antigravity/version-check.yml?branch=main&label=checks)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -17,7 +17,7 @@
 
 ```bash
 agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-agy plugin list
+agy plugin list --json
 ```
 
 CLI에서 `/plugin list`와 `/hooks`를 확인한 뒤 다음과 같이 시작합니다.
@@ -40,9 +40,11 @@ CLI에서 `/plugin list`와 `/hooks`를 확인한 뒤 다음과 같이 시작합
 정확한 컨트롤러 명령, JSON 예제, 복구 방법, 제약의 한계는
 [보호 워크플로 가이드](guide/guarded-workflow.md)를 참고하세요.
 
-## v1.2.1의 새로운 기능
+## v1.2.2의 새로운 기능
 
-모델 카탈로그를 Gemini 모델 가이드에 맞추고 Orchestrator (Neon)과 Orchestrator (Carbon)을 추가했습니다. 호출 전 검사가 허용 목록 밖의 모델을 차단합니다. 기존 v1.2.0 워크플로 보호 기능은 유지됩니다.
+플러그인이 `read_file`, `write_file`과 `edit_file`의 단일·다중 편집을 지원합니다. 400줄을 넘는 파일은 계획에서 재작성을 승인한 경우를 제외하고 한 번에 수정할 원문을 합계 200줄까지 지정할 수 있습니다.
+
+새 턴에서 실행 번호가 0으로 돌아와도 정상 종료를 처리합니다. 자동 연장 후 수정할 항목이 남으면 다음 턴에 `/oma-team-fix`를 실행하세요. CLI가 최상위 대화 ID를 제공하면 소유자와 일치하는지 확인하고, 리뷰어의 대화 ID는 별도로 기록합니다.
 
 ## v1.2.0의 새로운 기능
 
@@ -81,7 +83,7 @@ CLI에서 `/plugin list`와 `/hooks`를 확인한 뒤 다음과 같이 시작합
 
 ## 모델
 
-[Gemini 모델 가이드](https://aistudio.google.com/docs/choosing-a-model)를 기준으로 카탈로그를 구성하고 [Antigravity 모델 문서](https://antigravity.google/docs/models)에서 CLI 제공 현황을 확인했습니다. 확인일: 2026-11-20.
+`agy models`로 계정에서 쓸 수 있는 모델을 확인한 뒤 `/model` 또는 `agy --model <id>`로 선택하세요.
 
 | 역할 | Neon | Carbon | Balanced / Hydrogen |
 | --- | --- | --- | --- |
@@ -90,9 +92,11 @@ CLI에서 `/plugin list`와 `/hooks`를 확인한 뒤 다음과 같이 시작합
 | 빠른 작업 | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` |
 | 리뷰·검증 | `gemini-4-neon-high` | `gemini-4-carbon-high` | `gemini-4-hydrogen-high` |
 
-허용되는 범용 모델은 Gemini 4 Neon, Carbon, Hydrogen과 Gemini 3.5 Flash-Lite입니다. 가이드는 Flash-Lite를 API 텍스트 작업에 추천하며 Antigravity CLI 제공 여부는 확인되지 않아 CLI 프로필에 사용하지 않습니다. 특수 목적 API 모델은 범용 CLI 에이전트 모델이 아닙니다. 선택 전 `agy models`와 계정 이용 조건을 확인하세요.
+Gemini 3.5 Flash-Lite도 허용됩니다. CLI에서 사용할 수 있는지는 확인되지 않아 기본 프로필은 Gemini 4를 사용합니다.
 
-기본 제공 `agy --model "Orchestrator (Neon)"`과 `agy --model "Orchestrator (Carbon)"`은 해당 계획 모델과 Hydrogen을 조합하며 추론 수준이 고정됩니다. 플러그인은 호출 전에 허용되지 않거나 보고되지 않은 모델을 차단하며 Orchestrator (Argon)도 차단합니다. 이 검사는 플러그인과 훅이 활성화된 동안에만 적용되며 CLI 모델 선택 목록 자체를 바꾸지 않습니다. `/model` 또는 `agy --model <id>`로 사용 가능한 허용 모델을 선택하세요. 서브에이전트는 런타임 모델을 상속합니다. 프로필은 역할별 추천이며 자동 전환하지 않습니다. `auto`는 현재 선택을 상속하고 `custom`은 허용된 네 역할 ID가 필요합니다.
+사용 가능한 Pro·Ultra 계정에서는 `/model`에서 Orchestrator를 선택하고 `Tab`으로 Planner와 Executor의 모델 및 추론 수준을 각각 설정합니다. 계획에는 Neon 또는 Carbon을, 실행에는 Hydrogen 또는 Neon을 선택하세요. Enterprise와 ADC에서는 지원되는 경우 Carbon과 Hydrogen을 모두 High로 사용합니다.
+
+훅은 보고된 `modelName`만 검사합니다. 누락되거나 허용되지 않은 ID는 차단하며, 숨겨진 역할 설정은 확인할 수 없습니다. 서브에이전트와 `auto`는 현재 선택을 상속합니다. `custom`에는 허용된 역할별 ID 네 개가 필요합니다.
 
 ## 워크플로와 역할
 
@@ -157,7 +161,8 @@ npm test
 npm run test:skills
 npm run test:generated
 npm run test:version
-agy plugin validate .
+npm run test:package
+agy plugin validate . --strict --json
 ```
 
 `protocols/oma/`에서 명령 절차를 편집한 다음 `npm run build:skills`를 실행하세요.

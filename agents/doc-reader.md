@@ -1,7 +1,7 @@
 ---
 name: oma-doc-reader
 description: Read specifications and primary documentation before design; return a compact handoff with sources and unknowns.
-tools: [view_file, list_dir, find_by_name, grep_search, search_web, read_url_content]
+tools: [read_file, list_dir, find_by_name, grep_search, search_web, read_url_content]
 mainAgent: false
 subagent: true
 model: inherit
